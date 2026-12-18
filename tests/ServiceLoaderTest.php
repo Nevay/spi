@@ -53,6 +53,15 @@ final class ServiceLoaderTest extends TestCase {
         $this->assertContainsEquals(new Implementation2(), $loader);
     }
 
+    public function testCollectProvidersIgnoresGeneratedImplementations(): void {
+        GeneratedServiceProviderData::$mappings[Service::class][] = Implementation1::class;
+        GeneratedServiceProviderData::$mappings[Service::class][] = Implementation2::class;
+
+        $providers = ServiceLoader::collectProviders(static fn() => ServiceLoader::register(Service::class, Implementation1::class));
+
+        $this->assertSame([Service::class => [Implementation1::class]], $providers);
+    }
+
     public function testServiceLoaderDoesNotLoadUnrelatedServiceImplementations(): void {
         ServiceLoader::register(Service::class, Implementation1::class);
         ServiceLoader::register(Service::class, Implementation2::class);
