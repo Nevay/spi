@@ -105,7 +105,7 @@ final class ServiceLoader implements IteratorAggregate {
             return $providers;
         }
 
-        $providers = class_exists(GeneratedServiceProviderData::class) && GeneratedServiceProviderData::VERSION === 1
+        $providers = !self::$skipChecks && class_exists(GeneratedServiceProviderData::class) && GeneratedServiceProviderData::VERSION === 1
             ? GeneratedServiceProviderData::providers($service)
             : [];
 
