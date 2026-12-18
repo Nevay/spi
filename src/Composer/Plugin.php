@@ -214,7 +214,7 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         self::serviceProvidersFromAutoloadFiles($composer->getPackage(), $mappings, self::getCwd(), $io);
 
         if ($includeDependencies) {
-            foreach ($composer->getRepositoryManager()->getLocalRepository()->getPackages() as $package) {
+            foreach ($composer->getRepositoryManager()->getLocalRepository()->getCanonicalPackages() as $package) {
                 self::serviceProvidersFromExtraSpi($package, $mappings);
 
                 if (($installPath = $composer->getInstallationManager()->getInstallPath($package)) !== null) {
