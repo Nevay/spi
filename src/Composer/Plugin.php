@@ -2,6 +2,7 @@
 namespace Nevay\SPI\Composer;
 
 use Closure;
+use Composer\Command\BaseCommand;
 use Composer\Composer;
 use Composer\EventDispatcher\EventSubscriberInterface;
 use Composer\IO\IOInterface;
@@ -27,6 +28,7 @@ use function getcwd;
 use function implode;
 use function is_string;
 use function json_encode;
+use function method_exists;
 use function preg_match;
 use function realpath;
 use function sprintf;
@@ -45,6 +47,10 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
     }
 
     public function getCapabilities(): array {
+        if (!method_exists(BaseCommand::class, 'requireComposer')) {
+            return [];
+        }
+
         return [
             CommandProvider::class => PluginCommandProvider::class,
         ];
