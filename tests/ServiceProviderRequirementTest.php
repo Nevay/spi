@@ -4,6 +4,7 @@ namespace Nevay\SPI;
 use Nevay\SPI\ServiceProviderDependency\ExtensionDependency;
 use Nevay\SPI\ServiceProviderDependency\PackageDependency;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(PackageDependency::class)]
@@ -20,5 +21,11 @@ final class ServiceProviderRequirementTest extends TestCase {
         $this->assertTrue((new ExtensionDependency('Core', '^8'))->isSatisfied());
         $this->assertFalse((new ExtensionDependency('Core', '^7'))->isSatisfied());
         $this->assertFalse((new ExtensionDependency('not_available', '*'))->isSatisfied());
+    }
+
+    #[RequiresPhpExtension('mysqlnd')]
+    public function testExtensionWithNonSemverVersionIsSatisfied(): void {
+        $this->assertTrue((new ExtensionDependency('mysqlnd', '*'))->isSatisfied());
+        $this->assertFalse((new ExtensionDependency('mysqlnd', '^1'))->isSatisfied());
     }
 }

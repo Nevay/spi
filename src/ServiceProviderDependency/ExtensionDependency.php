@@ -4,7 +4,9 @@ namespace Nevay\SPI\ServiceProviderDependency;
 use Attribute;
 use Composer\Semver\VersionParser;
 use Nevay\SPI\ServiceProviderRequirementRuntimeValidated;
+use UnexpectedValueException;
 use function phpversion;
+use function preg_match;
 
 /**
  * Specifies extensions required by a service provider.
@@ -24,7 +26,11 @@ final class ExtensionDependency implements ServiceProviderRequirementRuntimeVali
 
         $parser = new VersionParser();
         $constraint = $parser->parseConstraints($this->version);
-        $provided = $parser->parseConstraints($version);
+        try {
+            $provided = $parser->parseConstraints($version);
+        } catch (UnexpectedValueException) {
+            $provided = $parser->parseConstraints(preg_match('/^\d+\.\d+\.\d+(?:\.\d+)?/', $version, $matches) ? $matches[0] : '0');
+        }
 
         return $provided->matches($constraint);
     }
