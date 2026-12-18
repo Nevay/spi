@@ -1,6 +1,6 @@
 # Service Provider Interface
 
-Service provider loading facility, inspired by Javas `ServiceLoader`.
+Service provider loading facility, inspired by Java's `ServiceLoader`.
 
 ## Usage in OpenTelemetry PHP
 
@@ -55,7 +55,7 @@ composer config --json extra.spi-config.autoload-files true
 
 By default, `extra.spi-config.autoload-files` files that register service providers are removed from
 `autoload.files`. This behavior can be configured by setting `extra.spi-config.prune-autoload-files` to
-- `true` to remove all `exra.spi-config.autoload-files` files from `autoload.files`,
+- `true` to remove all `extra.spi-config.autoload-files` files from `autoload.files`,
 - `false` to keep all `autoload.files` entries,
 - or a list of files that should be removed from `autoload.files`.
 
