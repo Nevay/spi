@@ -37,7 +37,7 @@ final class ShowOutdatedCommand extends BaseCommand {
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int {
-        return Plugin::runWithAutoloader($this->requireComposer(), $this->_execute(...), $input, $output);
+        return Plugin::runWithAutoloader($this->requireComposer(), true, $this->_execute(...), $input, $output);
     }
 
     protected function _execute(InputInterface $input, OutputInterface $output): int {
