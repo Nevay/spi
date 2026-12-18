@@ -22,10 +22,12 @@ use ReflectionClass;
 use RuntimeException;
 use function array_diff;
 use function array_fill_keys;
+use function array_filter;
 use function array_unique;
 use function class_exists;
 use function getcwd;
 use function implode;
+use function in_array;
 use function is_string;
 use function json_encode;
 use function method_exists;
@@ -71,16 +73,16 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
     }
 
     public function preAutoloadDump(Event $event): void {
-        self::runWithAutoloader($event->getComposer(), $this->dumpGeneratedServiceProviderData(...), $event);
+        self::runWithAutoloader($event->getComposer(), $event->isDevMode(), $this->dumpGeneratedServiceProviderData(...), $event);
     }
 
     /**
      * @internal
      */
-    public static function runWithAutoloader(Composer $composer, Closure $closure, mixed ...$args): mixed {
+    public static function runWithAutoloader(Composer $composer, bool $devMode, Closure $closure, mixed ...$args): mixed {
         // ClassLoader creation based on EventDispatcher::getScriptListeners()
         $package = $composer->getPackage();
-        $packages = $composer->getRepositoryManager()->getLocalRepository()->getCanonicalPackages();
+        $packages = self::packages($composer, $devMode);
         $packageMap = $composer->getAutoloadGenerator()->buildPackageMap($composer->getInstallationManager(), $package, $packages);
         $map = $composer->getAutoloadGenerator()->parseAutoloads($packageMap, $package);
         $loader = $composer->getAutoloadGenerator()->createLoader($map);
@@ -95,7 +97,7 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
 
     private function dumpGeneratedServiceProviderData(Event $event): void {
         $match = '';
-        foreach (self::serviceProviders($event->getComposer(), $event->getIO()) as $service => $providers) {
+        foreach (self::serviceProviders($event->getComposer(), $event->getIO(), devMode: $event->isDevMode()) as $service => $providers) {
             if (!preg_match(self::FQCN_REGEX, $service)) {
                 $event->getIO()->warning(sprintf('Invalid extra.spi configuration, expected class name, got "%s" (%s)', $service, implode(', ', array_unique($providers))));
                 continue;
@@ -214,13 +216,13 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
      *
      * @internal
      */
-    public static function serviceProviders(Composer $composer, IOInterface $io, bool $includeDependencies = true): array {
+    public static function serviceProviders(Composer $composer, IOInterface $io, bool $includeDependencies = true, bool $devMode = true): array {
         $mappings = [];
         self::serviceProvidersFromExtraSpi($composer->getPackage(), $mappings);
         self::serviceProvidersFromAutoloadFiles($composer->getPackage(), $mappings, self::getCwd(), $io);
 
         if ($includeDependencies) {
-            foreach ($composer->getRepositoryManager()->getLocalRepository()->getCanonicalPackages() as $package) {
+            foreach (self::packages($composer, $devMode) as $package) {
                 self::serviceProvidersFromExtraSpi($package, $mappings);
 
                 if (($installPath = $composer->getInstallationManager()->getInstallPath($package)) !== null) {
@@ -230,6 +232,21 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         }
 
         return $mappings;
+    }
+
+    /**
+     * @return array<PackageInterface>
+     */
+    private static function packages(Composer $composer, bool $devMode): array {
+        $repository = $composer->getRepositoryManager()->getLocalRepository();
+        $packages = $repository->getCanonicalPackages();
+        if ($devMode) {
+            return $packages;
+        }
+
+        $devPackageNames = $repository->getDevPackageNames();
+
+        return array_filter($packages, static fn(PackageInterface $package): bool => !in_array($package->getName(), $devPackageNames, true));
     }
 
     private static function serviceProvidersFromExtraSpi(PackageInterface $package, array &$mappings): void {
