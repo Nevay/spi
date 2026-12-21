@@ -18,6 +18,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use function array_column;
 use function array_sum;
+use function assert;
 use function count;
 use function in_array;
 
@@ -64,15 +65,14 @@ final class ShowOutdatedCommand extends BaseCommand {
                 $dependencies = [];
 
                 foreach ($reflection->getAttributes(PackageDependency::class) as $packageDependency) {
-                    [
-                        $package,
-                        $version,
-                        $sealed,
-                    ] = (static fn(PackageDependency $packageDependency): array => [
+                    /** @psalm-suppress InaccessibleProperty */
+                    $readProperties = (static fn(PackageDependency $packageDependency): array => [
                         $packageDependency->package,
                         $packageDependency->version,
                         $packageDependency->sealed,
-                    ])->bindTo(null, PackageDependency::class)($packageDependency->newInstance());
+                    ])->bindTo(null, PackageDependency::class);
+                    assert($readProperties !== null);
+                    [$package, $version, $sealed] = $readProperties($packageDependency->newInstance());
 
                     $dependencies[] = $dependency = new class($package, $version, $sealed) {
 
@@ -138,10 +138,10 @@ final class ShowOutdatedCommand extends BaseCommand {
                 foreach ($dependencies as $dependency) {
                     match (true) {
                         $dependency->notFound => $io->write("<highlight>- $dependency->package $dependency->version: package not found</highlight>"),
-                        $dependency->outdated => $io->write("<comment>- $dependency->package $dependency->version: outdated, latest: {$dependency->availablePackage->getPrettyVersion()}</comment>"),
+                        $dependency->outdated => $io->write("<comment>- $dependency->package $dependency->version: outdated, latest: {$dependency->availablePackage?->getPrettyVersion()}</comment>"),
                         $dependency->ignored => $io->write("- $dependency->package $dependency->version: ignored", verbosity: IOInterface::VERY_VERBOSE),
                         $dependency->sealed => $io->write("<info>- $dependency->package $dependency->version: sealed</info>", verbosity: IOInterface::VERY_VERBOSE),
-                        default => $io->write("<info>- $dependency->package $dependency->version: up-to-date, latest: {$dependency->availablePackage->getPrettyVersion()}</info>", verbosity: IOInterface::VERBOSE),
+                        default => $io->write("<info>- $dependency->package $dependency->version: up-to-date, latest: {$dependency->availablePackage?->getPrettyVersion()}</info>", verbosity: IOInterface::VERBOSE),
                     };
                 }
             }

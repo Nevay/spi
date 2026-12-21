@@ -22,6 +22,8 @@ use RuntimeException;
 use function array_diff;
 use function array_fill_keys;
 use function array_unique;
+use function array_values;
+use function assert;
 use function class_exists;
 use function getcwd;
 use function implode;
@@ -31,6 +33,7 @@ use function preg_match;
 use function realpath;
 use function sprintf;
 use function var_export;
+use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_SLASHES;
 use const JSON_UNESCAPED_UNICODE;
 
@@ -118,11 +121,13 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
                     continue;
                 }
 
+                $condition = self::providerRuntimeValidatedRequirements($provider);
+
                 if ($provider[0] !== '\\') {
                     $provider = '\\' . $provider;
                 }
 
-                if ($condition = self::providerRuntimeValidatedRequirements($provider)) {
+                if ($condition !== null) {
                     $match .= "\n                ...(($condition) ? [";
                     $match .= "\n                $provider::class, // $package";
                     $match .= "\n                ] : []),";
@@ -166,6 +171,9 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
         $package->setAutoload($autoload);
     }
 
+    /**
+     * @param class-string $provider
+     */
     private static function providerRuntimeValidatedRequirements(string $provider): ?string {
         // The current implementation is suboptimal if multiple runtime validated requirements are specified
         // - should check all hashes of not satisfied requirements before calling ::isSatisfied()
@@ -246,7 +254,9 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
             $spiPruneAutoloadFiles = $spiAutoloadFiles;
         }
 
-        $includeFile = (static fn(string $file) => require $file)->bindTo(null, null);
+        /** @psalm-suppress UnresolvableInclude */
+        $includeFile = (static fn(string $file): mixed => require $file)->bindTo(null, null);
+        assert($includeFile !== null);
         foreach ($spiAutoloadFiles as $index => $file) {
             $io->debug(sprintf('Loading service providers from "%s" (%s)', $file, $package->getPrettyString()));
 
@@ -257,7 +267,7 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
 
             foreach ($includedProviders as $service => $providers) {
                 $mappings[$service] ??= [];
-                $mappings[$service] += array_fill_keys($providers, $package->getPrettyString() . ' (' . json_encode($file, flags: JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ')');
+                $mappings[$service] += array_fill_keys($providers, $package->getPrettyString() . ' (' . json_encode($file, flags: JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . ')');
             }
         }
 
@@ -266,7 +276,7 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
             $io->debug(sprintf('Pruning autoload.files (%s): %s', $package->getPrettyString(), implode(', ', $spiPruneAutoloadFiles)));
 
             $autoload = $package->getAutoload();
-            $autoload['files'] = array_diff($autoloadFiles, $spiPruneAutoloadFiles);
+            $autoload['files'] = array_values(array_diff($autoloadFiles, $spiPruneAutoloadFiles));
             $package->setAutoload($autoload);
         }
     }
