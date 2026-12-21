@@ -27,7 +27,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "1.0.x-dev"
+            "dev-main": "1.1.x-dev"
         },
         "class": "Nevay\\SPI\\Composer\\Plugin",
         "plugin-optional": true
