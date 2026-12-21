@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 final class ServiceProviderRequirementTest extends TestCase {
 
     public function testVersionIsSatisfied(): void {
-        $this->assertTrue((new PackageDependency('phpunit/phpunit', '^10'))->isSatisfied());
+        $this->assertTrue((new PackageDependency('phpunit/phpunit', '^11'))->isSatisfied());
         $this->assertFalse((new PackageDependency('phpunit/phpunit', '^9'))->isSatisfied());
         $this->assertFalse((new PackageDependency('not/available', '*'))->isSatisfied());
     }
