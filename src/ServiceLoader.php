@@ -9,6 +9,7 @@ use ReflectionClass;
 use function class_exists;
 use function in_array;
 use function interface_exists;
+use function ltrim;
 
 /**
  * Service provider loading facility.
@@ -60,6 +61,8 @@ final class ServiceLoader implements IteratorAggregate {
      * @return bool whether the provider is available
      */
     public static function register(string $service, string $provider): bool {
+        $service = self::normalizeClassName($service);
+        $provider = self::normalizeClassName($provider);
         if (in_array($provider, self::providers($service), true)) {
             return true;
         }
@@ -80,6 +83,8 @@ final class ServiceLoader implements IteratorAggregate {
      * @return ServiceLoader<S_> service loader for the given service
      */
     public static function load(string $service): ServiceLoader {
+        $service = self::normalizeClassName($service);
+
         return new self($service, self::providers($service));
     }
 
@@ -94,6 +99,16 @@ final class ServiceLoader implements IteratorAggregate {
         unset($this->cache);
         $this->cache = [];
         $this->providers = self::providers($this->service);
+    }
+
+    /**
+     * @template T
+     * @param class-string<T> $class
+     * @return class-string<T>
+     */
+    private static function normalizeClassName(string $class): string {
+        /** @var class-string<T> */
+        return ltrim($class, '\\');
     }
 
     /**

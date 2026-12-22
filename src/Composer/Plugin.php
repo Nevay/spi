@@ -292,8 +292,6 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
             }
 
             foreach ($includedProviders as $service => $providers) {
-                $service = self::normalizeClassName($service);
-                $providers = array_map(self::normalizeClassName(...), $providers);
                 $mappings[$service] ??= [];
                 $mappings[$service] += array_fill_keys($providers, $package->getPrettyString() . ' (' . json_encode($file, flags: JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . ')');
             }

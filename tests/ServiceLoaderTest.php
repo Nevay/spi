@@ -16,6 +16,7 @@ use Nevay\SPI\ServiceProviderDependency\PackageDependency;
 use PHPUnit\Framework\Attributes\BackupStaticProperties;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use function array_keys;
 use function iterator_to_array;
 
 #[CoversClass(ServiceLoader::class)]
@@ -78,6 +79,27 @@ final class ServiceLoaderTest extends TestCase {
 
         $loader = ServiceLoader::load(Service::class);
         $this->assertCount(2, $loader);
+    }
+
+    public function testServiceLoaderNormalizesLeadingBackslash(): void {
+        $this->assertTrue(ServiceLoader::register('\\' . Service::class, '\\' . Implementation1::class));
+        $this->assertTrue(ServiceLoader::register(Service::class, Implementation1::class));
+        ServiceLoader::register(Service::class, '\\' . Implementation2::class);
+
+        $this->assertSame([Implementation1::class, Implementation2::class], array_keys(iterator_to_array(ServiceLoader::load(Service::class))));
+        $this->assertSame([Implementation1::class, Implementation2::class], array_keys(iterator_to_array(ServiceLoader::load('\\' . Service::class))));
+    }
+
+    public function testServiceLoaderNormalizesLeadingBackslashForGeneratedImplementations(): void {
+        GeneratedServiceProviderData::$mappings[Service::class][] = Implementation1::class;
+
+        $this->assertCount(1, ServiceLoader::load('\\' . Service::class));
+    }
+
+    public function testCollectProvidersNormalizesLeadingBackslash(): void {
+        $providers = ServiceLoader::collectProviders(static fn() => ServiceLoader::register('\\' . Service::class, '\\' . Implementation1::class));
+
+        $this->assertSame([Service::class => [Implementation1::class]], $providers);
     }
 
     public function testServiceLoaderCachesImplementations(): void {
