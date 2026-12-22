@@ -11,6 +11,7 @@ use Composer\Package\PackageInterface;
 use Composer\Plugin\Capability\CommandProvider;
 use Composer\Plugin\Capable;
 use Composer\Plugin\PluginInterface;
+use Composer\Repository\WritableRepositoryInterface;
 use Composer\Script\Event;
 use Composer\Script\ScriptEvents;
 use Composer\Util\Filesystem;
@@ -248,7 +249,7 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
     private static function packages(Composer $composer, bool $devMode): array {
         $repository = $composer->getRepositoryManager()->getLocalRepository();
         $packages = $repository->getCanonicalPackages();
-        if ($devMode) {
+        if ($devMode || !method_exists(WritableRepositoryInterface::class, 'getDevPackageNames')) {
             return $packages;
         }
 
