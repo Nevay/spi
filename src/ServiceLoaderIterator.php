@@ -4,7 +4,7 @@ namespace Nevay\SPI;
 use Iterator;
 use Throwable;
 use function count;
-use function is_subclass_of;
+use function is_a;
 use function sprintf;
 
 /**
@@ -47,7 +47,7 @@ final class ServiceLoaderIterator implements Iterator {
 
         $this->cache[$index] = false;
 
-        if (!is_subclass_of($class, $this->service)) {
+        if (!is_a($class, $this->service, true)) {
             throw new ServiceConfigurationError(sprintf(
                 'Invalid service provider, expected implementation of "%s", got "%s"',
                 $this->service, $class,

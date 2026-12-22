@@ -1,6 +1,7 @@
 <?php declare(strict_types=1);
 namespace Nevay\SPI;
 
+use Nevay\SPI\Fixtures\ConcreteService;
 use Nevay\SPI\Fixtures\Implementation1;
 use Nevay\SPI\Fixtures\Implementation2;
 use Nevay\SPI\Fixtures\ImplementationForUnavailableService;
@@ -184,6 +185,12 @@ final class ServiceLoaderTest extends TestCase {
         foreach (ServiceLoader::load(Service::class) as $provider) {
             // load providers
         }
+    }
+
+    public function testServiceLoaderLoadsServiceClassAsItsOwnProvider(): void {
+        $this->assertTrue(ServiceLoader::register(ConcreteService::class, ConcreteService::class));
+
+        $this->assertEquals([ConcreteService::class => new ConcreteService()], iterator_to_array(ServiceLoader::load(ConcreteService::class)));
     }
 
     public function testServiceLoaderSucceedsOnValidProvider(): void {
