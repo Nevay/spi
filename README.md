@@ -59,6 +59,28 @@ By default, `extra.spi-config.autoload-files` files that register service provid
 - `false` to keep all `autoload.files` entries,
 - or a list of files that should be removed from `autoload.files`.
 
+#### Service provider requirements
+
+Service providers can declare requirements as attributes. A service provider is only registered if all requirements are
+satisfied.
+
+```php
+use Nevay\SPI\ServiceProviderDependency\ExtensionDependency;
+use Nevay\SPI\ServiceProviderDependency\PackageDependency;
+
+#[PackageDependency('example/package', '^1.0')]
+#[ExtensionDependency('protobuf', '^4.0')]
+final class Implementation implements Service {}
+```
+
+- `PackageDependency` requires an installed composer package matching the version constraint.
+- `ExtensionDependency` requires a loaded PHP extension matching the version constraint. Extension requirements are
+re-checked at runtime if the extension version differs from the version present when the autoloader was dumped.
+
+Custom requirements can be created by implementing `ServiceProviderRequirement` as an attribute class, or
+`ServiceProviderRequirementRuntimeValidated` for requirements that should be re-checked at runtime whenever
+`hash()` returns a different value than during autoload dumping.
+
 ### Application authors
 
 Make sure to allow the composer plugin to be able to load service providers.
@@ -66,6 +88,8 @@ Make sure to allow the composer plugin to be able to load service providers.
 ```shell
 composer config allow-plugins.tbachert/spi true
 ```
+
+Service providers of dev dependencies are skipped when the autoloader is dumped with `--no-dev`.
 
 ### Loading service providers
 
