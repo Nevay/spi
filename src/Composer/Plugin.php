@@ -23,6 +23,7 @@ use RuntimeException;
 use function array_diff;
 use function array_fill_keys;
 use function array_filter;
+use function array_map;
 use function array_unique;
 use function array_values;
 use function assert;
@@ -32,6 +33,7 @@ use function implode;
 use function in_array;
 use function is_string;
 use function json_encode;
+use function ltrim;
 use function method_exists;
 use function preg_match;
 use function realpath;
@@ -259,7 +261,8 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
 
     private static function serviceProvidersFromExtraSpi(PackageInterface $package, array &$mappings): void {
         foreach ($package->getExtra()['spi'] ?? [] as $service => $providers) {
-            $providers = (array) $providers;
+            $service = self::normalizeClassName($service);
+            $providers = array_map(self::normalizeClassName(...), (array) $providers);
             $mappings[$service] ??= [];
             $mappings[$service] += array_fill_keys($providers, $package->getPrettyString() . ' (extra.spi)');
         }
@@ -289,6 +292,8 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
             }
 
             foreach ($includedProviders as $service => $providers) {
+                $service = self::normalizeClassName($service);
+                $providers = array_map(self::normalizeClassName(...), $providers);
                 $mappings[$service] ??= [];
                 $mappings[$service] += array_fill_keys($providers, $package->getPrettyString() . ' (' . json_encode($file, flags: JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . ')');
             }
@@ -302,6 +307,10 @@ final class Plugin implements PluginInterface, EventSubscriberInterface, Capable
             $autoload['files'] = array_values(array_diff($autoloadFiles, $spiPruneAutoloadFiles));
             $package->setAutoload($autoload);
         }
+    }
+
+    private static function normalizeClassName(string $class): string {
+        return ltrim($class, '\\');
     }
 
     /**
