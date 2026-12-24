@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    name: PHPUnit (PHP ${{ matrix.php }}, ${{ matrix.dependencies }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5', '8.6']
+        dependencies: [highest]
+        include:
+          - php: '8.2'
+            dependencies: lowest
+          - php: '8.6'
+            dependencies: lowest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - uses: ramsey/composer-install@v4
+        with:
+          dependency-versions: ${{ matrix.dependencies }}
+      - run: vendor/bin/phpunit
+
+  integration:
+    name: Integration (Composer ${{ matrix.composer }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        composer: ['2.0.5', 'latest-2.2.x', '2.3.0', 'latest-stable']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - uses: ramsey/composer-install@v4
+        with:
+          dependency-versions: highest
+      - run: curl -fsSL -o "$RUNNER_TEMP/composer.phar" "https://getcomposer.org/download/$COMPOSER_VERSION/composer.phar"
+        env:
+          COMPOSER_VERSION: ${{ matrix.composer }}
+      - run: vendor/bin/phpunit --testsuite integration
+        env:
+          COMPOSER_BINARY: ${{ runner.temp }}/composer.phar
+
+  psalm:
+    name: Psalm
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+      - uses: ramsey/composer-install@v4
+        with:
+          dependency-versions: highest
+      - run: vendor/bin/psalm.phar --output-format=github --no-progress
+
+  infection:
+    name: Infection
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: pcov
+      - uses: ramsey/composer-install@v4
+        with:
+          dependency-versions: highest
+      - run: vendor/bin/infection --threads=max --logger-github=false

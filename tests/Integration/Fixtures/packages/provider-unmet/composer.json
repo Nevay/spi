@@ -1,0 +1,20 @@
+{
+    "name": "acme/provider-unmet",
+    "version": "1.0.0",
+    "require": {
+        "acme/service": "^1.0",
+        "tbachert/spi": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Acme\\ProviderUnmet\\": "src/"
+        }
+    },
+    "extra": {
+        "spi": {
+            "Acme\\Service\\Service": [
+                "Acme\\ProviderUnmet\\ProviderUnmet"
+            ]
+        }
+    }
+}
