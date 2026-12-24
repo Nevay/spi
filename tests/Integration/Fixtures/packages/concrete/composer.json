@@ -1,0 +1,16 @@
+{
+    "name": "acme/concrete",
+    "version": "1.0.0",
+    "autoload": {
+        "psr-4": {
+            "Acme\\Concrete\\": "src/"
+        }
+    },
+    "extra": {
+        "spi": {
+            "Acme\\Concrete\\Concrete": [
+                "Acme\\Concrete\\Concrete"
+            ]
+        }
+    }
+}

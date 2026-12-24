@@ -1,0 +1,21 @@
+{
+    "name": "acme/provider-files",
+    "version": "1.0.0",
+    "require": {
+        "acme/service": "^1.0",
+        "tbachert/spi": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Acme\\ProviderFiles\\": "src/"
+        },
+        "files": [
+            "register.php"
+        ]
+    },
+    "extra": {
+        "spi-config": {
+            "autoload-files": true
+        }
+    }
+}

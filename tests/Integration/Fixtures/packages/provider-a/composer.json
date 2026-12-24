@@ -1,0 +1,19 @@
+{
+    "name": "acme/provider-a",
+    "version": "1.0.0",
+    "require": {
+        "acme/service": "^1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Acme\\ProviderA\\": "src/"
+        }
+    },
+    "extra": {
+        "spi": {
+            "Acme\\Service\\Service": [
+                "Acme\\ProviderA\\ProviderA"
+            ]
+        }
+    }
+}
